@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Game Analytics</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Nunito', sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, #4f46e5 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, #06b6d4 0%, transparent 45%),
+        #020617;
+      color: #f0f0ff;
+      padding: 40px 16px;
+    }
+
+    .page { max-width: 900px; margin: 0 auto; }
+
+    /* TITLE */
+    .page-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2.2rem;
+      text-align: center;
+      background: linear-gradient(90deg, #a5b4fc, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .page-sub {
+      text-align: center;
+      color: rgba(200,200,255,0.45);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 32px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* TOP STAT CARDS */
+    .top-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    @media(max-width:600px){ .top-stats { grid-template-columns: 1fr 1fr; } }
+
+    .stat-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 22px 16px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s, box-shadow 0.2s;
+      animation: fadeUp 0.5s ease both;
+    }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 0 24px rgba(103,232,249,0.2);
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .stat-icon { font-size: 2rem; margin-bottom: 8px; display: block; }
+    .stat-num {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2.4rem;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-label { font-size: 0.72rem; color: rgba(200,200,255,0.45); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+
+    /* CHARTS GRID */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media(max-width:650px){ .charts-grid { grid-template-columns: 1fr; } }
+
+    .chart-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 20px;
+      padding: 22px;
+      backdrop-filter: blur(12px);
+      animation: fadeUp 0.6s ease both;
+    }
+    .chart-card h3 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: #a5b4fc;
+      margin-bottom: 16px;
+    }
+
+    /* BARS */
+    .bar-section {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(12px);
+      animation: fadeUp 0.7s ease both;
+    }
+    .bar-section h3 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.1rem;
+      color: #a5b4fc;
+      margin-bottom: 18px;
+    }
+
+    .bar-row { margin-bottom: 14px; }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: rgba(200,210,255,0.8);
+    }
+    .bar-track {
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      width: 0%;
+      transition: width 1s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .bar-fill.game  { background: linear-gradient(90deg, #a5b4fc, #67e8f9); }
+    .bar-fill.win   { background: linear-gradient(90deg, #4ade80, #22c55e); }
+    .bar-fill.lose  { background: linear-gradient(90deg, #f87171, #ef4444); }
+    .bar-fill.draw  { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+    .bar-fill.wrong { background: linear-gradient(90deg, #f87171, #ef4444); }
+    .bar-fill.correct { background: linear-gradient(90deg, #4ade80, #22c55e); }
+
+    /* WIN RATE RING */
+    .winrate-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 0;
+    }
+    .winrate-label {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      color: rgba(200,210,255,0.6);
+    }
+
+    /* EMPTY */
+    .empty {
+      text-align: center;
+      color: rgba(200,200,255,0.35);
+      padding: 30px 0;
+      font-size: 1rem;
+    }
+
+    /* BACK */
+    .back-link {
+      display: block;
+      text-align: center;
+      color: rgba(200,200,255,0.4);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      margin-top: 10px;
+      transition: color 0.2s;
+    }
+    .back-link:hover { color: #67e8f9; }
+  </style>
+</head>
+<body>
+
+<div class="particles">
+  {% for i in range(8) %}
+  <span style="left:{{ loop.index * 11 }}%; animation-duration:{{ 10 + loop.index * 2 }}s; animation-delay:{{ loop.index * 0.5 }}s;"></span>
+  {% endfor %}
+</div>
+
+<div class="page">
+
+  <h1 class="page-title">📊 Analytics</h1>
+  <p class="page-sub">Your gaming performance overview</p>
+
+  <!-- TOP STAT CARDS -->
+  {% set wins = result_count.get('Win', 0) + result_count.get('Correct', 0) %}
+  {% set losses = result_count.get('Lose', 0) + result_count.get('Wrong', 0) %}
+  {% set winrate = ((wins / total_games) * 100) | round(1) if total_games else 0 %}
+
+  <div class="top-stats">
+    <div class="stat-card" style="animation-delay:0.1s">
+      <span class="stat-icon">🎮</span>
+      <div class="stat-num" style="color:#67e8f9">{{ total_games }}</div>
+      <div class="stat-label">Total Games</div>
+    </div>
+    <div class="stat-card" style="animation-delay:0.15s">
+      <span class="stat-icon">🏆</span>
+      <div class="stat-num" style="color:#4ade80">{{ wins }}</div>
+      <div class="stat-label">Total Wins</div>
+    </div>
+    <div class="stat-card" style="animation-delay:0.2s">
+      <span class="stat-icon">🎯</span>
+      <div class="stat-num" style="color:#fbbf24">{{ winrate }}%</div>
+      <div class="stat-label">Win Rate</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  {% if total_games %}
+  <div class="charts-grid">
+
+    <!-- Doughnut: Results -->
+    <div class="chart-card" style="animation-delay:0.25s">
+      <h3>🏆 Results Breakdown</h3>
+      <canvas id="resultChart" height="200"></canvas>
+    </div>
+
+    <!-- Bar: Games played -->
+    <div class="chart-card" style="animation-delay:0.3s">
+      <h3>🎮 Games Played</h3>
+      <canvas id="gameChart" height="200"></canvas>
+    </div>
+
+  </div>
+
+  <!-- GAMES BAR SECTION -->
+  <div class="bar-section" style="animation-delay:0.35s">
+    <h3>📈 Game Breakdown</h3>
+    {% for game, count in game_count.items() %}
+    <div class="bar-row">
+      <div class="bar-meta">
+        <span>
+          {% if game == "Rock Paper Scissors" %}🪨{% elif game == "Guess The Number" %}🎯{% elif game == "Number Pattern Predictor" %}🔢{% elif game == "Memory Match" %}🧠{% else %}🎮{% endif %}
+          {{ game }}
+        </span>
+        <span style="color:#67e8f9">{{ count }}</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill game" data-width="{{ (count / total_games * 100) | round(1) }}"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- RESULTS BAR SECTION -->
+  <div class="bar-section" style="animation-delay:0.4s">
+    <h3>📊 Result Details</h3>
+    {% for result, count in result_count.items() %}
+    <div class="bar-row">
+      <div class="bar-meta">
+        <span>
+          {% if result == "Win" or result == "Correct" %}✅{% elif result == "Lose" or result == "Wrong" %}❌{% else %}🤝{% endif %}
+          {{ result }}
+        </span>
+        <span>{{ count }} <span style="color:rgba(200,200,255,0.4); font-size:0.75rem">({{ ((count / total_games) * 100) | round(1) }}%)</span></span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill {{ result | lower }}" data-width="{{ (count / total_games * 100) | round(1) }}"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="bar-section">
+    <div class="empty">
+      😴 No games played yet!<br>
+      <a href="/dashboard" style="color:#67e8f9; font-weight:800; text-decoration:none;">Go play something →</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <a class="back-link" href="/dashboard">⬅ Back to Dashboard</a>
+
+</div>
+
+<script>
+// ── Animate bars on load ──
+window.addEventListener('load', () => {
+  document.querySelectorAll('.bar-fill').forEach(bar => {
+    const w = bar.dataset.width;
+    setTimeout(() => { bar.style.width = w + '%'; }, 300);
+  });
+});
+
+{% if total_games %}
+// ── Chart defaults ──
+Chart.defaults.color = 'rgba(200,210,255,0.6)';
+Chart.defaults.font.family = 'Nunito';
+Chart.defaults.font.weight = '700';
+
+// ── Doughnut: Results ──
+const resultLabels = {{ result_count.keys() | list | tojson }};
+const resultValues = {{ result_count.values() | list | tojson }};
+const resultColors = resultLabels.map(l => {
+  if (l === 'Win' || l === 'Correct') return '#4ade80';
+  if (l === 'Lose' || l === 'Wrong')  return '#f87171';
+  if (l === 'Draw') return '#fbbf24';
+  return '#a78bfa';
+});
+
+new Chart(document.getElementById('resultChart'), {
+  type: 'doughnut',
+  data: {
+    labels: resultLabels,
+    datasets: [{
+      data: resultValues,
+      backgroundColor: resultColors,
+      borderColor: 'rgba(0,0,0,0.3)',
+      borderWidth: 2,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 16, boxWidth: 12 } }
+    },
+    cutout: '65%',
+    animation: { animateScale: true, duration: 1000 }
+  }
+});
+
+// ── Bar: Games ──
+const gameLabels = {{ game_count.keys() | list | tojson }};
+const gameValues = {{ game_count.values() | list | tojson }};
+const gameColors = ['#a5b4fc','#67e8f9','#4ade80','#fbbf24'];
+
+new Chart(document.getElementById('gameChart'), {
+  type: 'bar',
+  data: {
+    labels: gameLabels,
+    datasets: [{
+      label: 'Played',
+      data: gameValues,
+      backgroundColor: gameLabels.map((_, i) => gameColors[i % gameColors.length]),
+      borderRadius: 8,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { maxRotation: 30 } },
+      y: { grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true, ticks: { stepSize: 1 } }
+    },
+    animation: { duration: 1000 }
+  }
+});
+{% endif %}
+</script>
+
+</body>
+</html>

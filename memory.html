@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Match</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #080b14;
+  --card-back: #111827;
+  --card-border: rgba(255,255,255,0.08);
+  --cyan: #22d3ee;
+  --purple: #a78bfa;
+  --green: #4ade80;
+  --red: #f87171;
+  --yellow: #fbbf24;
+  --text: #f0f4ff;
+  --muted: rgba(200,210,255,0.45);
+}
+
+body {
+  min-height: 100vh;
+  background: var(--bg);
+  font-family: 'Nunito', sans-serif;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+/* BG */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 10% 15%, rgba(79,70,229,0.4) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 50% at 90% 85%, rgba(6,182,212,0.3) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+/* PARTICLES */
+.particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.p {
+  position: absolute; border-radius: 50%; opacity: 0;
+  animation: rise linear infinite;
+}
+@keyframes rise {
+  0%   { transform: translateY(105vh) scale(0); opacity: 0; }
+  10%  { opacity: 0.5; }
+  90%  { opacity: 0.2; }
+  100% { transform: translateY(-5vh) scale(1); opacity: 0; }
+}
+
+/* WRAPPER */
+.wrapper {
+  position: relative; z-index: 1;
+  width: min(520px, 96vw);
+  padding: 20px 16px 30px;
+}
+
+/* TITLE */
+.title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 2rem;
+  text-align: center;
+  background: linear-gradient(90deg, var(--cyan), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+  animation: shimmer 3s ease-in-out infinite;
+}
+@keyframes shimmer { 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.3)} }
+
+/* STATS BAR */
+.stats-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.stat {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 14px;
+  padding: 10px 8px;
+  text-align: center;
+}
+.stat-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+.stat-val {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.5rem;
+  color: var(--cyan);
+  transition: transform 0.2s, color 0.3s;
+}
+.stat-val.bump { animation: bumpAnim 0.3s ease; }
+@keyframes bumpAnim { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
+.stat-val.danger { color: var(--red); animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* PROGRESS BAR */
+.progress-wrap {
+  background: rgba(255,255,255,0.07);
+  border-radius: 99px;
+  height: 6px;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--cyan), var(--purple));
+  width: 0%;
+  transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+/* GRID */
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+  perspective: 1200px;
+}
+
+.memory-card {
+  aspect-ratio: 1;
+  position: relative;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.4,0,0.2,1);
+  border-radius: 14px;
+}
+.memory-card:hover:not(.flipped):not(.matched) {
+  transform: translateY(-4px) scale(1.04);
+}
+.memory-card.flipped { transform: rotateY(180deg); }
+.memory-card.matched { transform: rotateY(180deg); }
+
+.card-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  border: 1px solid var(--card-border);
+}
+
+.card-front {
+  background: var(--card-back);
+  background-image: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, transparent 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.card-front::after {
+  content: '?';
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.5rem;
+  color: rgba(255,255,255,0.15);
+}
+
+.card-back {
+  background: linear-gradient(135deg, #1e40af, #0891b2);
+  transform: rotateY(180deg);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+
+.memory-card.matched .card-back {
+  background: linear-gradient(135deg, #15803d, #065f46);
+  box-shadow: 0 0 20px rgba(74,222,128,0.4);
+  animation: matchPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes matchPop {
+  0%  { transform: rotateY(180deg) scale(1); }
+  50% { transform: rotateY(180deg) scale(1.15); }
+  100%{ transform: rotateY(180deg) scale(1); }
+}
+
+.memory-card.wrong .card-back {
+  background: linear-gradient(135deg, #7f1d1d, #991b1b) !important;
+  animation: wrongShake 0.4s ease;
+}
+@keyframes wrongShake {
+  20%{transform:rotateY(180deg) translateX(-6px)}
+  40%{transform:rotateY(180deg) translateX(6px)}
+  60%{transform:rotateY(180deg) translateX(-4px)}
+  80%{transform:rotateY(180deg) translateX(4px)}
+  100%{transform:rotateY(180deg) translateX(0)}
+}
+
+/* BUTTONS */
+.btn-row { display: flex; gap: 10px; }
+.btn {
+  flex: 1;
+  padding: 13px;
+  border-radius: 14px;
+  border: none;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-restart {
+  background: linear-gradient(135deg, var(--cyan), var(--purple));
+  color: #080b14;
+}
+.btn-restart:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(34,211,238,0.35); }
+
+.nav-link {
+  display: block;
+  text-align: center;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-link:hover { color: var(--cyan); }
+
+/* WIN / LOSE OVERLAY */
+.overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s;
+}
+.overlay.show { opacity: 1; pointer-events: all; }
+
+.overlay-card {
+  background: rgba(15,20,40,0.97);
+  border-radius: 24px;
+  padding: 48px 52px;
+  text-align: center;
+  transform: scale(0.7);
+  transition: transform 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  max-width: 340px; width: 90%;
+}
+.overlay.show .overlay-card { transform: scale(1); }
+
+.overlay-emoji { font-size: 4rem; margin-bottom: 10px; display: block; }
+.overlay-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 2.2rem;
+  margin-bottom: 8px;
+}
+.overlay-title.win  { color: var(--green); }
+.overlay-title.lose { color: var(--red); }
+.overlay-sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 24px; line-height: 1.5; }
+.overlay-btn {
+  padding: 13px 36px;
+  border-radius: 14px; border: none;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.1rem; cursor: pointer;
+  color: #080b14;
+  background: linear-gradient(135deg, var(--cyan), var(--green));
+  transition: transform 0.15s;
+}
+.overlay-btn:hover { transform: translateY(-3px); }
+
+/* CONFETTI */
+#confetti { position: fixed; inset: 0; z-index: 99; pointer-events: none; }
+.cf {
+  position: absolute;
+  animation: cfFall linear forwards;
+  border-radius: 2px;
+}
+@keyframes cfFall {
+  0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(800deg); opacity: 0; }
+}
+
+/* COMBO badge */
+.combo-badge {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%) scale(0);
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.8rem;
+  color: var(--yellow);
+  text-shadow: 0 0 20px rgba(251,191,36,0.6);
+  z-index: 50;
+  pointer-events: none;
+  transition: none;
+}
+.combo-badge.show {
+  animation: comboPop 1.2s cubic-bezier(0.34,1.56,0.64,1) forwards;
+}
+@keyframes comboPop {
+  0%   { transform: translateX(-50%) scale(0); opacity: 1; }
+  30%  { transform: translateX(-50%) scale(1.2); opacity: 1; }
+  70%  { transform: translateX(-50%) scale(1); opacity: 1; }
+  100% { transform: translateX(-50%) scale(0.8) translateY(-40px); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+<div id="confetti"></div>
+
+<div class="combo-badge" id="combo">🔥 Combo!</div>
+
+<div class="wrapper">
+  <div class="title">🧠 Memory Match</div>
+  <p style="text-align:center; color:var(--muted); font-size:0.82rem; margin-bottom:16px; font-weight:700;">Match all pairs before time runs out!</p>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-label">Moves</div>
+      <div class="stat-val" id="movesVal">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Time</div>
+      <div class="stat-val" id="timerVal">60</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Matches</div>
+      <div class="stat-val" id="matchVal">0/8</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Score</div>
+      <div class="stat-val" id="scoreVal" style="color:var(--yellow)">0</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progress"></div>
+  </div>
+
+  <!-- Grid -->
+  <div class="memory-grid" id="grid"></div>
+
+  <!-- Buttons -->
+  <div class="btn-row">
+    <button class="btn btn-restart" onclick="resetGame()">🔄 Restart</button>
+  </div>
+
+  <a href="/dashboard" class="nav-link">⬅ Back to Dashboard</a>
+</div>
+
+<!-- Overlays -->
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <span class="overlay-emoji" id="overlayEmoji">🎉</span>
+    <div class="overlay-title" id="overlayTitle">You Won!</div>
+    <div class="overlay-sub" id="overlaySub"></div>
+    <button class="overlay-btn" onclick="resetGame(); closeOverlay()">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+// ── Particles ──
+const pc = document.getElementById('particles');
+const pcols = ['#22d3ee','#a78bfa','#4ade80','#fbbf24','#f87171'];
+for (let i = 0; i < 20; i++) {
+  const p = document.createElement('div');
+  p.className = 'p';
+  const sz = 3 + Math.random() * 5;
+  p.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;background:${pcols[i%pcols.length]};animation-duration:${8+Math.random()*10}s;animation-delay:${Math.random()*10}s;`;
+  pc.appendChild(p);
+}
+
+// ── Game State ──
+const emojis = ['🎮','🕹️','🎲','🧩','👾','🚀','🔮','🤖'];
+let cards = [...emojis, ...emojis];
+let flipped = [], matched = 0, moves = 0, score = 0;
+let timeLeft = 60, timerInterval, gameActive = true;
+let lastMatchTime = 0, combo = 0;
+
+function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+function createBoard() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  shuffle(cards).forEach((emoji, i) => {
+    const card = document.createElement('div');
+    card.className = 'memory-card';
+    card.innerHTML = `<div class="card-face card-front"></div><div class="card-face card-back">${emoji}</div>`;
+    card.dataset.emoji = emoji;
+    card.style.animationDelay = `${i * 0.04}s`;
+    card.addEventListener('click', () => flipCard(card));
+    grid.appendChild(card);
+  });
+}
+
+function flipCard(card) {
+  if (!gameActive || flipped.length >= 2 || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+  card.classList.add('flipped');
+  flipped.push(card);
+  if (flipped.length === 2) { moves++; updateStat('movesVal', moves); checkMatch(); }
+}
+
+function checkMatch() {
+  const [a, b] = flipped;
+  if (a.dataset.emoji === b.dataset.emoji) {
+    // Check combo
+    const now = Date.now();
+    if (now - lastMatchTime < 3000) {
+      combo++;
+      if (combo >= 2) showCombo(combo);
+    } else { combo = 1; }
+    lastMatchTime = now;
+
+    const points = 100 + (combo > 1 ? combo * 50 : 0) + Math.max(0, timeLeft * 2);
+    score += points;
+    updateStat('scoreVal', score);
+
+    a.classList.add('matched');
+    b.classList.add('matched');
+    matched++;
+    updateStat('matchVal', `${matched}/8`);
+    document.getElementById('progress').style.width = `${(matched / 8) * 100}%`;
+    flipped = [];
+
+    if (matched === 8) {
+      fetch('/memory-save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ moves })
+      });
+      endGame(true);
+    }
+  } else {
+    combo = 0;
+    a.classList.add('wrong');
+    b.classList.add('wrong');
+    setTimeout(() => {
+      a.classList.remove('flipped', 'wrong');
+      b.classList.remove('flipped', 'wrong');
+      flipped = [];
+    }, 900);
+  }
+}
+
+function showCombo(n) {
+  const el = document.getElementById('combo');
+  el.textContent = n >= 3 ? `🔥🔥 x${n} Combo!!` : `🔥 Combo x${n}!`;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const el = document.getElementById('timerVal');
+    el.textContent = timeLeft;
+    if (timeLeft <= 10) el.classList.add('danger');
+    if (timeLeft <= 0) endGame(false);
+  }, 1000);
+}
+
+function endGame(win) {
+  gameActive = false;
+  clearInterval(timerInterval);
+  setTimeout(() => {
+    const overlay = document.getElementById('overlay');
+    const title = document.getElementById('overlayTitle');
+    const sub = document.getElementById('overlaySub');
+    const emoji = document.getElementById('overlayEmoji');
+
+    if (win) {
+      emoji.textContent = '🎉';
+      title.textContent = 'You Won!';
+      title.className = 'overlay-title win';
+      sub.innerHTML = `Moves: <strong>${moves}</strong> &nbsp;|&nbsp; Score: <strong>${score}</strong><br>Time left: <strong>${timeLeft}s</strong>`;
+      launchConfetti();
+    } else {
+      emoji.textContent = '⏰';
+      title.textContent = "Time's Up!";
+      title.className = 'overlay-title lose';
+      sub.innerHTML = `You matched <strong>${matched}/8</strong> pairs.<br>Score: <strong>${score}</strong>`;
+    }
+    overlay.classList.add('show');
+  }, 600);
+}
+
+function closeOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function resetGame() {
+  moves = 0; matched = 0; score = 0; timeLeft = 60;
+  combo = 0; lastMatchTime = 0; gameActive = true; flipped = [];
+  ['movesVal','scoreVal'].forEach(id => updateStat(id, 0));
+  updateStat('matchVal', '0/8');
+  document.getElementById('timerVal').textContent = '60';
+  document.getElementById('timerVal').classList.remove('danger');
+  document.getElementById('progress').style.width = '0%';
+  closeOverlay();
+  createBoard();
+  startTimer();
+}
+
+function updateStat(id, val) {
+  const el = document.getElementById(id);
+  el.textContent = val;
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+}
+
+function launchConfetti() {
+  const cf = document.getElementById('confetti');
+  const colors = ['#22d3ee','#a78bfa','#4ade80','#fbbf24','#f87171','#fb923c'];
+  for (let i = 0; i < 80; i++) {
+    const p = document.createElement('div');
+    p.className = 'cf';
+    p.style.cssText = `
+      left:${Math.random()*100}%;top:${Math.random()*20}%;
+      width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;
+      background:${colors[i%colors.length]};
+      border-radius:${Math.random()>0.5?'50%':'3px'};
+      animation-duration:${1.2+Math.random()*1.2}s;
+      animation-delay:${Math.random()*0.5}s;
+    `;
+    cf.appendChild(p);
+    setTimeout(() => { try { cf.removeChild(p); } catch(e){} }, 2500);
+  }
+}
+
+// Start
+createBoard();
+startTimer();
+</script>
+</body>
+</html>

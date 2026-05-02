@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Game History</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .history-card {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 18px 22px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .history-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 20px rgba(103,232,249,0.2);
+        }
+
+        .game-icon { font-size: 2rem; flex-shrink: 0; }
+
+        .game-info { flex: 1; }
+        .game-name {
+            font-weight: 800;
+            font-size: 1rem;
+            color: #a5b4fc;
+            margin-bottom: 4px;
+        }
+        .game-detail {
+            font-size: 0.82rem;
+            color: rgba(200,200,255,0.5);
+        }
+
+        .game-result { text-align: right; flex-shrink: 0; }
+        .badge {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 0.85rem;
+        }
+        .badge.win  { background: rgba(74,222,128,0.15);  color: #4ade80; border: 1px solid #4ade80; }
+        .badge.lose { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid #f87171; }
+        .badge.draw { background: rgba(251,191,36,0.15);  color: #fbbf24; border: 1px solid #fbbf24; }
+
+        .timestamp {
+            font-size: 0.75rem;
+            color: rgba(200,200,255,0.3);
+            margin-top: 6px;
+        }
+
+        .empty {
+            text-align: center;
+            color: rgba(200,200,255,0.4);
+            padding: 40px 0;
+            font-size: 1rem;
+        }
+
+        .total-badge {
+            background: rgba(165,180,252,0.1);
+            border: 1px solid rgba(165,180,252,0.3);
+            border-radius: 12px;
+            padding: 10px 20px;
+            text-align: center;
+            margin-bottom: 24px;
+            color: #a5b4fc;
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+<div class="page-wrapper">
+<div class="container">
+
+    <h2>📜 Game History</h2>
+
+    {% set all_records = records | list %}
+
+    {% if all_records %}
+
+        <div class="total-badge">🎮 {{ all_records | length }} games played</div>
+
+        {% for r in all_records %}
+
+        <div class="history-card">
+
+            <!-- Icon -->
+            <div class="game-icon">
+                {% if r.game == "Rock Paper Scissors" %}🪨
+                {% elif r.game == "Guess The Number" %}🎯
+                {% elif r.game == "Number Pattern Predictor" %}🔢
+                {% elif r.game == "Memory Match" %}🧠
+                {% else %}🎮
+                {% endif %}
+            </div>
+
+            <!-- Info -->
+            <div class="game-info">
+                <div class="game-name">{{ r.game }}</div>
+                <div class="game-detail">
+                    {% if r.game == "Guess The Number" %}
+                        🔢 You guessed: <strong>{{ r.user_input }}</strong> &nbsp;|&nbsp; Answer: <strong>{{ r.system_output }}</strong>
+                    {% elif r.game == "Rock Paper Scissors" %}
+                        ✋ You: <strong>{{ r.user_input }}</strong> &nbsp;|&nbsp; Computer: <strong>{{ r.system_output }}</strong>
+                    {% elif r.game == "Number Pattern Predictor" %}
+                        📝 Your answer: <strong>{{ r.user_input }}</strong> &nbsp;|&nbsp; Correct: <strong>{{ r.system_output }}</strong>
+                    {% elif r.game == "Memory Match" %}
+                        🃏 {{ r.user_input }}
+                    {% endif %}
+                </div>
+                <div class="timestamp">🕐 {{ r.timestamp.strftime('%d %b %Y, %I:%M %p') }}</div>
+            </div>
+
+            <!-- Result badge -->
+            <div class="game-result">
+                {% if r.result == "Win" or r.result == "Correct" %}
+                    <span class="badge win">✔ {{ r.result }}</span>
+                {% elif r.result == "Too Low" %}
+                    <span class="badge" style="color:#67e8f9; border:1px solid #67e8f9; background:rgba(103,232,249,0.1);">⬆️ Too Low</span>
+                {% elif r.result == "Too High" %}
+                    <span class="badge" style="color:#f87171; border:1px solid #f87171; background:rgba(248,113,113,0.1);">⬇️ Too High</span>
+                {% elif r.result == "Draw" %}
+                    <span class="badge draw">~ Draw</span>
+                {% else %}
+                    <span class="badge lose">✖ {{ r.result }}</span>
+                {% endif %}
+            </div>
+
+        </div>
+        {% endfor %}
+
+    {% else %}
+
+        <div class="empty">
+            😴 No games played yet!<br>
+            <a href="/dashboard" style="color:#67e8f9; font-weight:800;">Go play something →</a>
+        </div>
+
+    {% endif %}
+
+    <a class="nav-link" href="/dashboard">⬅ Back to Dashboard</a>
+
+</div>
+</div>
+
+<div class="particles">
+  <span style="left:10%;animation-duration:12s"></span>
+  <span style="left:25%;animation-duration:18s"></span>
+  <span style="left:50%;animation-duration:15s"></span>
+  <span style="left:75%;animation-duration:20s"></span>
+  <span style="left:90%;animation-duration:14s"></span>
+</div>
+
+</body>
+</html>

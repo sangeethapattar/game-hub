@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Game Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  font-family: 'Nunito', sans-serif;
+  color: #f0f0ff;
+  background: #020617;
+  overflow-x: hidden;
+}
+
+/* ── ANIMATED BG ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 10% 10%, rgba(79,70,229,0.5) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 55% at 90% 90%, rgba(6,182,212,0.35) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(255,107,157,0.08) 0%, transparent 80%);
+  pointer-events: none;
+  animation: bgPulse 8s ease-in-out infinite alternate;
+}
+@keyframes bgPulse {
+  from { opacity: 0.8; }
+  to   { opacity: 1; }
+}
+
+/* ── PARTICLES ── */
+.particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.particles span {
+  position: absolute;
+  width: 5px; height: 5px;
+  background: #67e8f9;
+  border-radius: 50%;
+  animation: floatUp linear infinite;
+  opacity: 0;
+}
+@keyframes floatUp {
+  from { transform: translateY(100vh) scale(0); opacity: 0; }
+  10%  { opacity: 0.5; }
+  90%  { opacity: 0.2; }
+  to   { transform: translateY(-10vh) scale(1); opacity: 0; }
+}
+
+/* ── HEADER ── */
+.header {
+  position: relative; z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 40px;
+  background: rgba(255,255,255,0.04);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  backdrop-filter: blur(20px);
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.avatar {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a5b4fc, #67e8f9);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.2rem;
+  color: #020617;
+  flex-shrink: 0;
+}
+.welcome-text { font-size: 0.8rem; color: rgba(200,200,255,0.45); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.username-text { font-family: 'Fredoka One', cursive; font-size: 1.2rem; color: #f0f0ff; }
+
+.logout-btn {
+  padding: 8px 20px;
+  border-radius: 10px;
+  background: rgba(239,68,68,0.15);
+  border: 1px solid rgba(239,68,68,0.4);
+  color: #f87171;
+  font-family: 'Fredoka One', cursive;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: 0.2s;
+}
+.logout-btn:hover {
+  background: rgba(239,68,68,0.25);
+  box-shadow: 0 0 16px rgba(239,68,68,0.3);
+}
+
+/* ── PAGE BODY ── */
+.page {
+  position: relative; z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 36px 20px 60px;
+}
+
+/* ── STATS STRIP ── */
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 40px;
+}
+@media(max-width:700px){ .stats-strip { grid-template-columns: repeat(2,1fr); } }
+
+.stat-card {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 18px;
+  padding: 20px 16px;
+  text-align: center;
+  backdrop-filter: blur(12px);
+  transition: transform 0.2s, box-shadow 0.2s;
+  animation: fadeUp 0.6s ease both;
+}
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 0 22px rgba(103,232,249,0.15);
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.stat-icon { font-size: 1.6rem; margin-bottom: 6px; display: block; }
+.stat-num {
+  font-family: 'Fredoka One', cursive;
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-lbl { font-size: 0.7rem; color: rgba(200,200,255,0.4); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+
+/* XP BAR */
+.xp-section {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 18px;
+  padding: 18px 24px;
+  margin-bottom: 40px;
+  animation: fadeUp 0.7s ease both;
+}
+.xp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.xp-label { font-family: 'Fredoka One', cursive; font-size: 1rem; color: #a5b4fc; }
+.xp-val { font-family: 'Fredoka One', cursive; font-size: 1rem; color: #fbbf24; }
+.xp-track {
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+.xp-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #a5b4fc, #fbbf24);
+  transition: width 1s cubic-bezier(0.34,1.56,0.64,1);
+  width: 0%;
+}
+
+/* ── SECTION TITLE ── */
+.section-title {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.3rem;
+  color: rgba(200,200,255,0.6);
+  margin-bottom: 18px;
+  letter-spacing: 0.05em;
+}
+
+/* ── GAME GRID ── */
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.game-card {
+  position: relative;
+  padding: 28px 22px;
+  border-radius: 22px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.09);
+  backdrop-filter: blur(16px);
+  text-align: center;
+  text-decoration: none;
+  color: white;
+  overflow: hidden;
+  transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+  animation: fadeUp 0.6s ease both;
+}
+.game-card:nth-child(1){animation-delay:0.05s}
+.game-card:nth-child(2){animation-delay:0.1s}
+.game-card:nth-child(3){animation-delay:0.15s}
+.game-card:nth-child(4){animation-delay:0.2s}
+.game-card:nth-child(5){animation-delay:0.25s}
+.game-card:nth-child(6){animation-delay:0.3s}
+
+.game-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: var(--glow);
+  opacity: 0;
+  transition: opacity 0.3s;
+  border-radius: 22px;
+}
+.game-card:hover::before { opacity: 1; }
+.game-card:hover {
+  transform: translateY(-8px) scale(1.02);
+  border-color: var(--accent);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 30px var(--shadow);
+}
+
+.game-card .g-icon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 12px;
+  transition: transform 0.3s;
+}
+.game-card:hover .g-icon { transform: scale(1.2) rotate(-5deg); }
+
+.game-card h3 {
+  font-family: 'Fredoka One', cursive;
+  font-size: 1.2rem;
+  margin-bottom: 6px;
+  color: var(--accent);
+}
+.game-card p {
+  font-size: 0.82rem;
+  color: rgba(200,200,255,0.45);
+  font-weight: 700;
+}
+
+.game-badge {
+  position: absolute;
+  top: 14px; right: 14px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--badge-bg);
+  color: var(--badge-color);
+  border: 1px solid var(--badge-color);
+}
+
+/* Individual card themes */
+.card-rps     { --accent:#f87171; --glow:rgba(248,113,113,0.06); --shadow:rgba(248,113,113,0.2); }
+.card-guess   { --accent:#67e8f9; --glow:rgba(103,232,249,0.06); --shadow:rgba(103,232,249,0.2); }
+.card-pattern { --accent:#a78bfa; --glow:rgba(167,139,250,0.06); --shadow:rgba(167,139,250,0.2); }
+.card-memory  { --accent:#4ade80; --glow:rgba(74,222,128,0.06);  --shadow:rgba(74,222,128,0.2); }
+.card-history { --accent:#fbbf24; --glow:rgba(251,191,36,0.06);  --shadow:rgba(251,191,36,0.2); }
+.card-analytics{ --accent:#fb923c; --glow:rgba(251,146,60,0.06); --shadow:rgba(251,146,60,0.2); }
+</style>
+</head>
+<body>
+
+<div class="particles">
+  {% for i in range(12) %}
+  <span style="left:{{ loop.index * 8 }}%; animation-duration:{{ 6 + loop.index % 6 }}s; animation-delay:{{ loop.index * 0.6 }}s;"></span>
+  {% endfor %}
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="avatar">{{ username[0].upper() }}</div>
+    <div>
+      <div class="welcome-text">Welcome back</div>
+      <div class="username-text">{{ username }} 👋</div>
+    </div>
+  </div>
+  <a href="/logout" class="logout-btn">🚪 Logout</a>
+</div>
+
+<div class="page">
+
+  <!-- STATS STRIP -->
+  <div class="stats-strip">
+    <div class="stat-card" style="animation-delay:0.05s">
+      <span class="stat-icon">⚡</span>
+      <div class="stat-num" style="color:#a5b4fc">{{ stats.level }}</div>
+      <div class="stat-lbl">Level</div>
+    </div>
+    <div class="stat-card" style="animation-delay:0.1s">
+      <span class="stat-icon">🎮</span>
+      <div class="stat-num" style="color:#67e8f9">{{ stats.games_played }}</div>
+      <div class="stat-lbl">Games Played</div>
+    </div>
+    <div class="stat-card" style="animation-delay:0.15s">
+      <span class="stat-icon">🏆</span>
+      <div class="stat-num" style="color:#4ade80">{{ stats.wins }}</div>
+      <div class="stat-lbl">Total Wins</div>
+    </div>
+    <div class="stat-card" style="animation-delay:0.2s">
+      <span class="stat-icon">✨</span>
+      <div class="stat-num" style="color:#fbbf24">{{ stats.xp }}</div>
+      <div class="stat-lbl">XP Earned</div>
+    </div>
+  </div>
+
+  <!-- XP BAR -->
+  <div class="xp-section">
+    <div class="xp-row">
+      <span class="xp-label">⚡ Level {{ stats.level }} → {{ stats.level + 1 }}</span>
+      <span class="xp-val">{{ stats.xp % 100 }} / 100 XP</span>
+    </div>
+    <div class="xp-track">
+      <div class="xp-fill" id="xpFill"></div>
+    </div>
+  </div>
+
+  <!-- GAMES -->
+  <div class="section-title">🕹️ Choose a Game</div>
+  <div class="games">
+
+    <a href="/rps" class="game-card card-rps">
+      <div class="game-badge" style="--badge-bg:rgba(248,113,113,0.15); --badge-color:#f87171;">VS AI</div>
+      <span class="g-icon">✊</span>
+      <h3>Rock Paper Scissors</h3>
+      <p>Beat the computer</p>
+    </a>
+
+    <a href="/guess" class="game-card card-guess">
+      <div class="game-badge" style="--badge-bg:rgba(103,232,249,0.15); --badge-color:#67e8f9;">1–100</div>
+      <span class="g-icon">🎯</span>
+      <h3>Guess The Number</h3>
+      <p>Find the hidden number</p>
+    </a>
+
+    <a href="/pattern" class="game-card card-pattern">
+      <div class="game-badge" style="--badge-bg:rgba(167,139,250,0.15); --badge-color:#a78bfa;">Logic</div>
+      <span class="g-icon">🔢</span>
+      <h3>Pattern Challenge</h3>
+      <p>Test your logic skills</p>
+    </a>
+
+    <a href="/memory" class="game-card card-memory">
+      <div class="game-badge" style="--badge-bg:rgba(74,222,128,0.15); --badge-color:#4ade80;">Flip</div>
+      <span class="g-icon">🧠</span>
+      <h3>Memory Match</h3>
+      <p>Flip and match pairs</p>
+    </a>
+
+    <a href="/history" class="game-card card-history">
+      <span class="g-icon">📜</span>
+      <h3>Game History</h3>
+      <p>View your past games</p>
+    </a>
+
+    <a href="/analytics" class="game-card card-analytics">
+      <span class="g-icon">📊</span>
+      <h3>Analytics</h3>
+      <p>Performance overview</p>
+    </a>
+
+  </div>
+</div>
+
+<script>
+  // Animate XP bar on load
+  window.addEventListener('load', () => {
+    const pct = {{ stats.xp % 100 }};
+    setTimeout(() => {
+      document.getElementById('xpFill').style.width = pct + '%';
+    }, 400);
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Number Pattern Challenge</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Nunito', sans-serif;
+      background:
+        radial-gradient(circle at 20% 20%, #4f46e5 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, #06b6d4 0%, transparent 50%),
+        #020617;
+      color: #f0f0ff;
+      padding: 30px 16px;
+    }
+
+    .card-wrap {
+      width: min(500px, 96vw);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.11);
+      border-radius: 28px;
+      padding: 40px 32px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+      text-align: center;
+      animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes popIn {
+      from { opacity:0; transform:scale(0.88); }
+      to   { opacity:1; transform:scale(1); }
+    }
+
+    h2 {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.9rem;
+      background: linear-gradient(90deg, #a5b4fc, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .sub {
+      color: rgba(200,200,255,0.45);
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 28px;
+      letter-spacing: 0.05em;
+    }
+
+    /* SCORE BAR */
+    .score-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .score-box {
+      flex: 1;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 10px 8px;
+    }
+    .score-label { font-size: 0.65rem; color: rgba(200,200,255,0.4); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+    .score-val {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.8rem;
+      margin-top: 2px;
+    }
+    .score-val.bump { animation: bump 0.3s ease; }
+    @keyframes bump { 0%,100%{transform:scale(1)} 50%{transform:scale(1.4)} }
+
+    /* QUESTION BOX */
+    .question-box {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px;
+      padding: 28px 20px;
+      margin-bottom: 24px;
+    }
+    .question-label {
+      font-size: 0.72rem;
+      color: rgba(200,200,255,0.4);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .question-seq {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2.2rem;
+      letter-spacing: 4px;
+      background: linear-gradient(90deg, #a5b4fc, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: seqPop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes seqPop {
+      from { opacity:0; transform:translateY(10px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .question-mark {
+      font-family: 'Fredoka One', cursive;
+      font-size: 2.2rem;
+      color: #fbbf24;
+      text-shadow: 0 0 12px rgba(251,191,36,0.5);
+    }
+
+    /* INPUT */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .input-row input {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 2px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.3rem;
+      text-align: center;
+      outline: none;
+      margin-top: 0;
+      -moz-appearance: textfield;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-row input::-webkit-inner-spin-button,
+    .input-row input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .input-row input:focus {
+      border-color: #67e8f9;
+      box-shadow: 0 0 0 4px rgba(103,232,249,0.15);
+    }
+    .input-row button {
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: none;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #020617;
+      background: linear-gradient(135deg, #a5b4fc, #67e8f9);
+      transition: transform 0.15s, box-shadow 0.15s;
+      margin-top: 0;
+      width: auto;
+      white-space: nowrap;
+    }
+    .input-row button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(103,232,249,0.4);
+    }
+    .input-row button:active { transform: scale(0.96); }
+
+    /* RESULT */
+    .result-box {
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 20px;
+      border: 2px solid;
+      animation: slideUp 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes slideUp {
+      from { opacity:0; transform:translateY(16px) scale(0.95); }
+      to   { opacity:1; transform:translateY(0) scale(1); }
+    }
+    .result-box.correct {
+      border-color: #4ade80;
+      background: rgba(74,222,128,0.08);
+    }
+    .result-box.wrong {
+      border-color: #f87171;
+      background: rgba(248,113,113,0.08);
+    }
+    .result-title {
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+    .hint-text {
+      font-size: 0.88rem;
+      color: rgba(200,200,255,0.6);
+      font-weight: 700;
+      margin-bottom: 14px;
+      padding: 8px 14px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      display: inline-block;
+    }
+
+    .next-btn {
+      display: inline-block;
+      padding: 10px 26px;
+      border-radius: 12px;
+      border: none;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #020617;
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .next-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(74,222,128,0.4);
+    }
+
+    /* Shake */
+    .shake { animation: shake 0.4s ease; }
+    @keyframes shake {
+      20%{transform:translateX(-8px)} 40%{transform:translateX(8px)}
+      60%{transform:translateX(-5px)} 80%{transform:translateX(5px)}
+    }
+
+    .nav-link {
+      display: block;
+      margin-top: 18px;
+      color: rgba(200,200,255,0.35);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-link:hover { color: #67e8f9; }
+  </style>
+</head>
+<body>
+
+<div class="particles">
+  {% for i in range(12) %}
+  <span style="left:{{ loop.index * 8 }}%; animation-duration:{{ 5 + loop.index % 5 }}s; animation-delay:{{ loop.index * 0.4 }}s;"></span>
+  {% endfor %}
+</div>
+
+<div class="card-wrap" id="cardWrap">
+
+  <h2>🔢 Pattern Challenge</h2>
+  <p class="sub">Find the missing number!</p>
+
+  <!-- Score bar -->
+  <div class="score-bar">
+    <div class="score-box">
+      <div class="score-label">✅ Correct</div>
+      <div class="score-val" id="correctVal" style="color:#4ade80">0</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">❌ Wrong</div>
+      <div class="score-val" id="wrongVal" style="color:#f87171">0</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">🎯 Accuracy</div>
+      <div class="score-val" id="accVal" style="color:#fbbf24">0%</div>
+    </div>
+  </div>
+
+  <!-- Question -->
+  <div class="question-box">
+    <div class="question-label">🔍 What comes next?</div>
+    <div>
+      <span class="question-seq">{{ question.replace('?', '') }}</span>
+      <span class="question-mark">?</span>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <form method="POST" onsubmit="bump()">
+    <div class="input-row">
+      <input
+        type="number" name="answer"
+        placeholder="Your answer"
+        required autofocus
+        {% if result %}disabled{% endif %}
+      />
+      <button type="submit" {% if result %}disabled{% endif %}>
+        Check ✅
+      </button>
+    </div>
+  </form>
+
+  <!-- Result -->
+  {% if result %}
+  <div class="result-box {{ 'correct' if result == 'Correct' else 'wrong' }}">
+    {% if result == "Correct" %}
+      <div class="result-title" style="color:#4ade80">🎉 Brilliant!</div>
+      <p style="color:rgba(200,200,255,0.6); font-size:0.88rem;">That's exactly right!</p>
+    {% else %}
+      <div class="result-title" style="color:#f87171">❌ Not quite!</div>
+      <div class="hint-text">💡 Hint: {{ hint }}</div>
+    {% endif %}
+    <br/>
+    <a class="next-btn" href="/pattern">🔄 Next Challenge</a>
+  </div>
+  {% endif %}
+
+  <a class="nav-link" href="/dashboard">⬅ Back to Dashboard</a>
+
+</div>
+
+<script>
+  let s = JSON.parse(sessionStorage.getItem('pat') || '{"c":0,"w":0}');
+
+  {% if result == "Correct" %} s.c++; {% endif %}
+  {% if result == "Wrong" %}   s.w++; {% endif %}
+
+  sessionStorage.setItem('pat', JSON.stringify(s));
+
+  const total = s.c + s.w;
+  const acc = total ? Math.round((s.c / total) * 100) : 0;
+
+  function setVal(id, val) {
+    const el = document.getElementById(id);
+    el.textContent = val;
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+
+  setVal('correctVal', s.c);
+  setVal('wrongVal', s.w);
+  setVal('accVal', acc + '%');
+
+  {% if result == "Wrong" %}
+    document.getElementById('cardWrap').classList.add('shake');
+  {% endif %}
+</script>
+
+</body>
+</html>
